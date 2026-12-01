@@ -34,7 +34,7 @@ tags:
 | **Make.com API (`eu1`)** | ✅ Работает (`200 OK`) | Пользователь `VADYM`, org `9251091`, 2 активных сценария (`427 ms`) | — |
 | **n8n (`n8n.erythro.ai`)** | ⚠️ Частично (`200 OK` на `/healthz`) | `/healthz` → `{"status":"ok"}` (`405 ms`) | **`N8N_API_KEY` пуст в `.env`** — агент не может читать упавшие выполнения (`/api/v1/executions?status=error`) |
 | **Cloudflare / Публичные домены** | ⚠️ Частично (HTTP/SSL ОК) | Все 6 доменов `200 OK`, SSL валидны (40–86 дн.) | **`CLOUDFLARE_API_TOKEN` и `CLOUDFLARE_ZONE_ID` пусты в `.env`** — нет доступа к WAF/Analytics/DNS логам |
-| **VPS (`46.202.155.56`) SSH** | ❌ Нет доступа | `Permission denied (publickey,password)` в неинтерактивном режиме; локальный `~/.ssh/config` отсутствует | Нет SSH-ключа на Windows-хосте → логи Docker-контейнеров на VPS (`caddy_proxy`, `n8n`, `audit_agent_worker`, `cloud_sentinel`, `targo_*`) недоступны |
+| **VPS (`46.202.155.56`) SSH** | ✅ Работает (`~/.ssh/config`) | Хост `srv1925548` (uptime 45 дн., диск `19%`, RAM `31.6%`, load `0.21`), ключ `~/.ssh/id_hostinger`, 11/11 Docker-контейнеров запущены и здоровы | — |
 | **Локальный Docker Desktop** | ❌ Не запущен | Pipe `dockerDesktopLinuxEngine` не найден | — |
 
 ### Подключённые MCP-серверы (Antigravity)
@@ -128,7 +128,11 @@ tags:
    - Выполнено `ALTER FUNCTION public.faq_lexical_from_text(text) SET search_path = '';`.
    - Проверка `public.faq_lexical_from_text('ok')` — работает (`true`), `proconfig = ["search_path=\"\""]`.
    - Повторный запуск `get_issues(type="security")` подтвердил **0 security issues**.
-2. **Cloud Sentinel (`Ai Monitoring`):**
+2. **Cloud Sentinel (`Ai Monitoring`) — выкачен на VPS (`/opt/ai-monitoring`):**
+   - Подключён существующий SSH-ключ `~/.ssh/id_hostinger` через `C:\Users\Вадим\.ssh\config` (`Host vps-erythro 46.202.155.56`).
+   - Проверены 24-часовые логи всех контейнеров на VPS (`cloud_sentinel`, `n8n`, `caddy_proxy`, `audit_agent_worker`, `whatsapp_translator`, `targo_tech`, `security-scanner` — **0 ошибок**; в `montblanc_api` — только шум от сканеров с невалидными HTTP-запросами `IllegalArgumentException: null`).
    - `config/settings.py`: добавлен флаг `SUPABASE_CHECK_REST_API: bool = False`.
-   - `agents/supabase_agent.py`: по умолчанию проверяется `/auth/v1/health` (GoTrue, без шума в `postgrest_logs`), опциональная проверка PostgREST переведена на `HEAD /rest/v1/`, кэш `poll_events` увеличен с `180s` до `360s` (> 5 мин интервала `health_checks`) для устранения двойных проб. *Для вступления в силу на работающем инстансе потребуется деплой обновлённого контейнера на VPS.*
-   - `.env`: выставлен `VERCEL_TEAM_ID=team_8taIBHqbOz05VOVeIAT5HP1g`, расширен `GITHUB_REPOSITORIES=erythroai-droid/erythro-ai,erythroai-droid/TARGO,erythroai-droid/RAG,erythroai-droid/SEO-analytics`.
+   - `agents/supabase_agent.py`: по умолчанию проверяется `/auth/v1/health` (GoTrue, без шума `Warp server error` в `postgrest_logs`), опциональная проверка PostgREST переведена на `HEAD /rest/v1/`, кэш `poll_events` увеличен с `180s` до `360s`.
+   - `agents/google_ai_agent.py`: `GEMINI_API_KEY` перенесён из URL query (`?key=...`) в заголовок `x-goog-api-key`, чтобы ключ больше не попадал в plain-text Docker-логи `httpx`.
+   - `.env`: выставлен `VERCEL_TEAM_ID=team_8taIBHqbOz05VOVeIAT5HP1g`, расширен `GITHUB_REPOSITORIES=erythroai-droid/erythro-ai,erythroai-droid/TARGO,erythroai-droid/RAG,erythroai-droid/SEO-analytics`, права на VPS ужесточены до `chmod 600 /opt/ai-monitoring/.env` (бэкап старых файлов в `/opt/ai-monitoring-backup-20261202/`).
+   - Контейнер `cloud_sentinel` пересоздан (`docker compose up -d --force-recreate sentinel`), статус `healthy`, все **8/8** агентов `HEALTHY`.
