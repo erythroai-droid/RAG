@@ -119,3 +119,16 @@ tags:
    - Заполнить `N8N_API_KEY` (для логов упавших воркфлоу n8n) и `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ZONE_ID`.
    - В `SupabaseAgent` проверять PostgREST через `HEAD /rest/v1/` с коротким таймаутом или через `/auth/v1/health` вместо `GET /rest/v1/`, чтобы не генерировать 500+ Warp timeout записей в сутки.
 5. **Настроить SSH-ключ для `root@46.202.155.56`** (если нужен аудит Docker-логов VPS с этой машины). `vercel-plugin_vercel` MCP успешно подключён (`team_8taIBHqbOz05VOVeIAT5HP1g`).
+
+---
+
+## 4. Выполненные исправления (`2026-12-02 01:34 UTC+2`)
+
+1. **Supabase Security Advisor (`txyykmjocvbaqgkxlotu`):**
+   - Выполнено `ALTER FUNCTION public.faq_lexical_from_text(text) SET search_path = '';`.
+   - Проверка `public.faq_lexical_from_text('ok')` — работает (`true`), `proconfig = ["search_path=\"\""]`.
+   - Повторный запуск `get_issues(type="security")` подтвердил **0 security issues**.
+2. **Cloud Sentinel (`Ai Monitoring`):**
+   - `config/settings.py`: добавлен флаг `SUPABASE_CHECK_REST_API: bool = False`.
+   - `agents/supabase_agent.py`: по умолчанию проверяется `/auth/v1/health` (GoTrue, без шума в `postgrest_logs`), опциональная проверка PostgREST переведена на `HEAD /rest/v1/`, кэш `poll_events` увеличен с `180s` до `360s` (> 5 мин интервала `health_checks`) для устранения двойных проб. *Для вступления в силу на работающем инстансе потребуется деплой обновлённого контейнера на VPS.*
+   - `.env`: выставлен `VERCEL_TEAM_ID=team_8taIBHqbOz05VOVeIAT5HP1g`, расширен `GITHUB_REPOSITORIES=erythroai-droid/erythro-ai,erythroai-droid/TARGO,erythroai-droid/RAG,erythroai-droid/SEO-analytics`.
