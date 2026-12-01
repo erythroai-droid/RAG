@@ -26,7 +26,7 @@ tags:
 
 | Сервис | Статус доступа | Детали / Задержка | Пробелы конфигурации |
 |---|---|---|---|
-| **Vercel API** | ✅ Работает (`200 OK`) | Аккаунт `erythroai-droid`, 13 проектов (`455 ms`) | `VERCEL_TEAM_ID`, `VERCEL_PROJECT_IDS` пусты; `vercel-plugin_vercel` MCP не авторизован |
+| **Vercel API + MCP** | ✅ Работает (`200 OK`) | Аккаунт `erythroai-droid` (`team_8taIBHqbOz05VOVeIAT5HP1g`, Hobby, MFA), 13 проектов (`455 ms`) | `VERCEL_TEAM_ID`, `VERCEL_PROJECT_IDS` пусты в `.env` |
 | **Supabase (REST/Auth + MCP)** | ✅ Работает (`200 OK`) | Проект `erythro.ai` (`txyykmjocvbaqgkxlotu`), `ACTIVE_HEALTHY`, Postgres `17.6.1.127`; Auth `1264 ms`, REST `524 ms` | `SUPABASE_ACCESS_TOKEN` пуст в `.env` (но `supabase_mcp` работает) |
 | **GitHub API + `gh` CLI** | ✅ Работает (`200 OK`) | Аккаунт `erythroai-droid`, rate limit `4973/5000` (`561 ms`), `gh` scopes: `repo, workflow, read:org, gist` | `GITHUB_REPOSITORIES` в `.env` мониторит только `erythroai-droid/SEO-analytics` (нет `erythro-ai`, `TARGO`, `RAG`) |
 | **Google AI / Gemini API** | ✅ Работает (`200 OK`) | Модель `gemini-3.8-flash` отвечает (`5939 ms`), список моделей доступен | — |
@@ -46,7 +46,7 @@ tags:
 | `google-search-console` | ✅ Подключён | Сайт `https://erythro.ai/` (`siteFullUser`) |
 | `figma_figma` | ✅ Подключён | `Вадим Коваленко` (`webmechanik@gmail.com`), Pro plan (`admin`, `Full` seat) |
 | `knowledge-base` | ✅ Подключён | Разрешённый каталог: `D:\Obsidian\Knowledge-Base` |
-| `vercel-plugin_vercel` | ❌ Требует входа | Ожидает OAuth-авторизацию через карточку плагина |
+| `vercel-plugin_vercel` | ✅ Подключён | `erythroai-droid` (`erythro.ai@gmail.com`), команда `Erythro-ai` (`team_8taIBHqbOz05VOVeIAT5HP1g`), план `hobby`, MFA включена |
 | `mobbin_mobbin` | ❌ Ограничен тарифом | `Mobbin MCP requires a paid plan` |
 
 ### Публичные HTTPS-эндпоинты и SSL-сертификаты
@@ -80,6 +80,18 @@ tags:
 - Сервис `https://wa.erythro.ai/health` отвечает `200 OK` (`installation_id: erythro-demo`), но поле `last_webhook_at` застряло на **`2026-11-22T17:32:52+00:00`** (вебхуков от Meta WhatsApp Cloud API нет **9 дней**).
 - Из-за этого GitHub Actions workflow `Watchdog` в `erythroai-droid/TARGO` падал `2026-11-30 15:58 UTC` (`ПРОБЛЕМА: Вебхуков нет уже 8 ч 58 мин (порог 4 ч 0 мин)`), а также `2026-11-25` и `2026-11-24`.
 
+### 🟡 СРЕДНИЙ ПРИОРИТЕТ: Vercel Runtime Errors (`erythro-ai`, через `vercel-plugin_vercel` MCP)
+
+- **Последние 55 мин (`22:33–23:28 UTC`):** **0** runtime-ошибок/предупреждений в продакшне (`erythro-ai`), **0** открытых уязвимостей Security Review.
+- **За последние 24 ч (4 группы ошибок на `/lp/audit/leak/[locale]`, `2026-12-01 00:08:01 UTC`, деплой `dpl_7PUbzNu1ZZ4S8W1rowrJuKpy4hoH`):**
+  - `FATAL 08006: (EAUTHTIMEOUT) timeout while waiting for message` в запросах Payload CMS к `site_settings` и `footer` (`getShellSiteContent` / `getCachedShellSiteContent` перешли на fallback-контент).
+  - **Кросс-корреляция:** по времени совпадает с 12 ошибками `ClientHandler: Timeout while waiting for message in state SCRAM first` в Supabase `supavisor_logs` (`2026-12-01 00:07:10 UTC`).
+- **За последние 7 дней (10 групп на `erythro-ai`; на `consulting` — 0):**
+  - `EAUTHTIMEOUT` на `/lp/audit/[locale]` (`3×`, последний раз `2026-11-30 10:31 UTC`) + `unhandledRejection: undefined` (`1×`).
+  - `/api/audit/reconcile`: `Vercel Runtime Timeout Error: Task timed out after 60 seconds` (последний раз `2026-11-26 02:48 UTC`).
+  - `/admin/[[...segments]].rsc`: `column portfolio_projects.related_audit_href does not exist` (`42703`, `2026-11-27 09:37 UTC`, однократно, вероятно в момент наката миграции).
+  - `/api/[...slug]`: `pg` `DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated` (последний раз `2026-11-29 23:33 UTC`).
+
 ### 🟡 СРЕДНИЙ ПРИОРИТЕТ: Supabase `postgrest_logs`, `edge_logs`, `supavisor_logs` и Security Advisor
 
 - **`postgrest_logs` — 507 ошибок за 24 ч:** `Warp server error: Thread killed by timeout manager` с периодичностью каждые ~5 мин (и ~1 мин). Источник — работающий экземпляр `Cloud-Sentinel-Monitor`, опрашивающий `GET /rest/v1/` (HTTP ответ при этом `200 OK`, но PostgREST Warp закрывает зависший keep-alive тред по таймауту).
@@ -106,4 +118,4 @@ tags:
    - Добавить `erythroai-droid/erythro-ai,erythroai-droid/TARGO,erythroai-droid/RAG` в `GITHUB_REPOSITORIES`.
    - Заполнить `N8N_API_KEY` (для логов упавших воркфлоу n8n) и `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ZONE_ID`.
    - В `SupabaseAgent` проверять PostgREST через `HEAD /rest/v1/` с коротким таймаутом или через `/auth/v1/health` вместо `GET /rest/v1/`, чтобы не генерировать 500+ Warp timeout записей в сутки.
-5. **Настроить SSH-ключ для `root@46.202.155.56`** (если нужен аудит Docker-логов VPS с этой машины) и **авторизовать `vercel-plugin_vercel`** через карточку плагина.
+5. **Настроить SSH-ключ для `root@46.202.155.56`** (если нужен аудит Docker-логов VPS с этой машины). `vercel-plugin_vercel` MCP успешно подключён (`team_8taIBHqbOz05VOVeIAT5HP1g`).
