@@ -144,6 +144,7 @@ graph TD
 - **[[meta-ads-campaigns-analysis-2026-10-30|audit/meta-ads-campaigns-analysis-2026-10-30.md]]** — Анализ рекламных кампаний Meta (Facebook / Instagram) и лидогенерации (30.10.2026).
 - **[[israel-search-demand-and-leak-lp-alignment-2026-11|audit/israel-search-demand-and-leak-lp-alignment-2026-11.md]]** — Анализ спроса в Израиле (HE/EN/RU), чистка утечек Google Ads и выравнивание `leak-en`/`leak-he` под AI Audit + CRO + GEO (15.11.2026).
 - **[[bigcars-co-il-seo-analytics|audit/bigcars-co-il-seo-analytics.md]]** — Комплексный SEO и маркетинговый аудит: BigCars.co.il.
+- **[[services-access-and-error-logs-2026-12-02|audit/services-access-and-error-logs-2026-12-02.md]]** — Аудит доступов ко всем сервисам (API, MCP, VPS, домены) и анализ логов ошибок (02.12.2026).
 - **[[meta-pixel|architecture/meta-pixel.md]]** — Архитектура и настройка Meta Pixel, Conversions API, CSP и события Lead.
 - **[[audit-ads-landing|architecture/audit-ads-landing.md]]** — Ads landing: AI Audit (fixed locale subdomains для Google Ads и Meta).
 - **[[compliance-legal-architecture|compliance-legal-architecture.md]]** вЂ” РџРѕРїСЂР°РІРєР° в„–13 Рє Р·Р°РєРѕРЅСѓ Рѕ Р·Р°С‰РёС‚Рµ РєРѕРЅС„РёРґРµРЅС†РёР°Р»СЊРЅРѕСЃС‚Рё (РР·СЂР°РёР»СЊ), Р”РѕРєСѓРјРµРЅС‚ РѕРїСЂРµРґРµР»РµРЅРёСЏ Р±Р°Р·С‹ РґР°РЅРЅС‹С… (DBD), С€РёС„СЂРѕРІР°РЅРёРµ Р±СЌРєР°РїРѕРІ AES-256-GCM, IS 5568 / WCAG 2.1 AA, GDPR Рё EU AI Act.

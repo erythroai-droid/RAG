@@ -1,0 +1,109 @@
+---
+title: "Аудит доступов к сервисам и анализ логов ошибок (2026-12-02)"
+date: 2026-12-02
+tags:
+  - audit
+  - monitoring
+  - cloud-sentinel
+  - supabase
+  - vercel
+  - github
+  - vps
+  - n8n
+  - make
+  - mcp
+---
+
+# Аудит доступов к сервисам и анализ логов ошибок (2026-12-02)
+
+Проверка выполнена `2026-12-02 01:16–01:23 (UTC+2)` / `2026-12-01 23:16–23:23 UTC` по всем интеграциям проекта `Ai Monitoring` (Cloud Sentinel), публичным эндпоинтам и подключённым MCP-серверам.
+
+---
+
+## 1. Сводка доступов ко всем сервисам
+
+### Облачные API и сервисы из `.env` (`Ai Monitoring`)
+
+| Сервис | Статус доступа | Детали / Задержка | Пробелы конфигурации |
+|---|---|---|---|
+| **Vercel API** | ✅ Работает (`200 OK`) | Аккаунт `erythroai-droid`, 13 проектов (`455 ms`) | `VERCEL_TEAM_ID`, `VERCEL_PROJECT_IDS` пусты; `vercel-plugin_vercel` MCP не авторизован |
+| **Supabase (REST/Auth + MCP)** | ✅ Работает (`200 OK`) | Проект `erythro.ai` (`txyykmjocvbaqgkxlotu`), `ACTIVE_HEALTHY`, Postgres `17.6.1.127`; Auth `1264 ms`, REST `524 ms` | `SUPABASE_ACCESS_TOKEN` пуст в `.env` (но `supabase_mcp` работает) |
+| **GitHub API + `gh` CLI** | ✅ Работает (`200 OK`) | Аккаунт `erythroai-droid`, rate limit `4973/5000` (`561 ms`), `gh` scopes: `repo, workflow, read:org, gist` | `GITHUB_REPOSITORIES` в `.env` мониторит только `erythroai-droid/SEO-analytics` (нет `erythro-ai`, `TARGO`, `RAG`) |
+| **Google AI / Gemini API** | ✅ Работает (`200 OK`) | Модель `gemini-3.8-flash` отвечает (`5939 ms`), список моделей доступен | — |
+| **Telegram Bot API** | ✅ Работает (`200 OK`) | Бот `@Ai_Cloud_Monitoring_bot`, чат `erythro_ai` (`private`, `355 ms`) | — |
+| **Make.com API (`eu1`)** | ✅ Работает (`200 OK`) | Пользователь `VADYM`, org `9251091`, 2 активных сценария (`427 ms`) | — |
+| **n8n (`n8n.erythro.ai`)** | ⚠️ Частично (`200 OK` на `/healthz`) | `/healthz` → `{"status":"ok"}` (`405 ms`) | **`N8N_API_KEY` пуст в `.env`** — агент не может читать упавшие выполнения (`/api/v1/executions?status=error`) |
+| **Cloudflare / Публичные домены** | ⚠️ Частично (HTTP/SSL ОК) | Все 6 доменов `200 OK`, SSL валидны (40–86 дн.) | **`CLOUDFLARE_API_TOKEN` и `CLOUDFLARE_ZONE_ID` пусты в `.env`** — нет доступа к WAF/Analytics/DNS логам |
+| **VPS (`46.202.155.56`) SSH** | ❌ Нет доступа | `Permission denied (publickey,password)` в неинтерактивном режиме; локальный `~/.ssh/config` отсутствует | Нет SSH-ключа на Windows-хосте → логи Docker-контейнеров на VPS (`caddy_proxy`, `n8n`, `audit_agent_worker`, `cloud_sentinel`, `targo_*`) недоступны |
+| **Локальный Docker Desktop** | ❌ Не запущен | Pipe `dockerDesktopLinuxEngine` не найден | — |
+
+### Подключённые MCP-серверы (Antigravity)
+
+| MCP-сервер | Статус | Детали |
+|---|---|---|
+| `supabase_mcp` | ✅ Подключён | Проект `erythro.ai` (`txyykmjocvbaqgkxlotu`), логи ClickHouse, SQL, Advisors |
+| `google-analytics` | ✅ Подключён | Аккаунт `MontBlanc` (`accounts/385138003`) → ресурс `Erythro.ai` (`properties/543568002`) |
+| `google-search-console` | ✅ Подключён | Сайт `https://erythro.ai/` (`siteFullUser`) |
+| `figma_figma` | ✅ Подключён | `Вадим Коваленко` (`webmechanik@gmail.com`), Pro plan (`admin`, `Full` seat) |
+| `knowledge-base` | ✅ Подключён | Разрешённый каталог: `D:\Obsidian\Knowledge-Base` |
+| `vercel-plugin_vercel` | ❌ Требует входа | Ожидает OAuth-авторизацию через карточку плагина |
+| `mobbin_mobbin` | ❌ Ограничен тарифом | `Mobbin MCP requires a paid plan` |
+
+### Публичные HTTPS-эндпоинты и SSL-сертификаты
+
+| Эндпоинт | HTTP | Latency | SSL действителен до | Осталось дней |
+|---|---:|---:|---|---:|
+| `https://erythro.ai` | `200` | 520 ms | `2027-01-12` | 41 |
+| `https://n8n.erythro.ai/healthz` | `200` | 405 ms | `2027-01-28` | 57 |
+| `https://wa.erythro.ai/health` | `200` | 419 ms | `2027-02-26` | 86 |
+| `https://demo.targo.erythro.ai` | `200` | 738 ms | `2027-01-11` | 40 |
+| `https://agent-api.erythro.ai/health` | `200` | 488 ms | `2027-01-28` | 57 |
+| `https://tech.erythro.ai/login` | `200` | 436 ms | `2027-01-18` | 47 |
+
+---
+
+## 2. Найденные ошибки в логах
+
+### 🔴 КРИТИЧНО: Supabase `postgres_logs` — 442 × `FATAL: sorry, too many clients already` (SQLSTATE `53300`)
+
+За последние 24 часа зафиксированы **2 коротких всплеска исчерпания пула прямых подключений к Postgres** (`max_connections = 60`, пользователь `postgres`, прямое подключение, в обход Supavisor pooler):
+
+1. `2026-12-01 00:43–00:44 UTC` — **177 FATAL-ошибок** (`94` в 00:43 + `83` в 00:44) с IPv6 `2a00:a041:e646:fb00:f1c1:22b8:885f:1639` (совпадает с окном перед продакшн-деплоем `00:52:20 UTC`).
+2. `2026-12-01 23:20–23:21 UTC` — **265 FATAL-ошибок** (`160` в 23:20 + `105` в 23:21) с IPv6 `2a00:a041:e646:fb00:6dc8:299d:b893:7ac1` (та же подсеть `/56`, локальная сеть разработчика).
+
+- В момент замера `pg_stat_activity` вернулся в норму (**17 / 60** соединений).
+- **Причина:** локальная сборка / скрипт / Payload CMS открывает >60 прямых соединений на порт `5432` вместо Transaction Pooler (`6543`) или без ограничения `max` в драйвере БД.
+- Также в `postgres_logs`: **260** записей `LOG: could not receive data from client: Connection reset by peer`.
+
+### 🟠 ВЫСОКИЙ ПРИОРИТЕТ: WhatsApp Translator (`wa.erythro.ai`) и `TARGO` Watchdog
+
+- Сервис `https://wa.erythro.ai/health` отвечает `200 OK` (`installation_id: erythro-demo`), но поле `last_webhook_at` застряло на **`2026-11-22T17:32:52+00:00`** (вебхуков от Meta WhatsApp Cloud API нет **9 дней**).
+- Из-за этого GitHub Actions workflow `Watchdog` в `erythroai-droid/TARGO` падал `2026-11-30 15:58 UTC` (`ПРОБЛЕМА: Вебхуков нет уже 8 ч 58 мин (порог 4 ч 0 мин)`), а также `2026-11-25` и `2026-11-24`.
+
+### 🟡 СРЕДНИЙ ПРИОРИТЕТ: Supabase `postgrest_logs`, `edge_logs`, `supavisor_logs` и Security Advisor
+
+- **`postgrest_logs` — 507 ошибок за 24 ч:** `Warp server error: Thread killed by timeout manager` с периодичностью каждые ~5 мин (и ~1 мин). Источник — работающий экземпляр `Cloud-Sentinel-Monitor`, опрашивающий `GET /rest/v1/` (HTTP ответ при этом `200 OK`, но PostgREST Warp закрывает зависший keep-alive тред по таймауту).
+- **`edge_logs` — 1 ошибка за 24 ч:** `GET | 401 | /auth/v1/health` в `2026-12-01T22:55:48Z` (пустой User-Agent, совпадает по времени с GitHub Actions `Supabase DB Keepalive` в `22:55:10Z` — вероятно, запрос без заголовка `apikey`).
+- **`supavisor_logs` — 12 ошибок за 24 ч:** `ClientHandler: Timeout while waiting for message in state SCRAM first` (`2026-12-01 00:07:10Z` и `00:30:27Z`); после 00:30 ошибок нет.
+- **Supabase Security Advisor (1 warning):** `function_search_path_mutable` на функции `public.faq_lexical_from_text` ([документация линтера](https://supabase.com/docs/guides/database/database-linter?lint=0011_function_search_path_mutable)).
+- **Supabase Performance Advisor (info):** 51 неиндексированный внешний ключ и 93 неиспользуемых индекса (в основном служебные таблицы Payload CMS `*_locales`).
+
+### 🟢 Чистые сервисы (без свежих ошибок)
+
+- **Vercel Deployments:** последние 15 продакшн-деплоев `erythro-ai` (включая `2026-12-01T11:53:42Z`, `dpl_8isC9unJxQFL5YpWbfDXHpPihNwL`) в статусе `READY`. Последние ошибки деплоев исторические (`2026-11-24`, `2026-11-22`, `2026-11-03`).
+- **GitHub Actions (`erythro-ai`):** последние 5 запусков (`Supabase DB Keepalive`, `Database Backup`, `Tests`) — `success`. Последний фейл в `erythro-ai` был `2026-11-29` на feature-ветке `feat/leak-lp-waiting-green`.
+- **Make.com:** оба сценария (`Integration Grow`, `Integration Webhooks, Grow`) активны, `isinvalid=false`, `dlqCount=0`, ошибок в логах нет.
+- **Supabase `pgbouncer_logs`, `realtime_logs`, `storage_logs`:** ошибок нет.
+
+---
+
+## 3. Рекомендуемые действия
+
+1. **Проверить локальный клиент/сборку, бьющую в Supabase напрямую (`53300 too many clients already`):** перевести `DATABASE_URI` / скрипты на Supavisor pooler (`6543`) или ограничить размер пула `max` (например, `max: 5`–`10` для локальных сборок/скриптов).
+2. **Проверить Meta Webhook для `wa.erythro.ai`:** убедиться, что это ожидаемое отсутствие трафика на `erythro-demo` или восстановить подписку вебхука, если входящие сообщения должны поступать.
+3. **Зафиксировать `search_path` для `public.faq_lexical_from_text`:** `ALTER FUNCTION public.faq_lexical_from_text(...) SET search_path = public, pg_temp;`.
+4. **Дополнить мониторинг в `Ai Monitoring/.env`:**
+   - Добавить `erythroai-droid/erythro-ai,erythroai-droid/TARGO,erythroai-droid/RAG` в `GITHUB_REPOSITORIES`.
+   - Заполнить `N8N_API_KEY` (для логов упавших воркфлоу n8n) и `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ZONE_ID`.
+   - В `SupabaseAgent` проверять PostgREST через `HEAD /rest/v1/` с коротким таймаутом или через `/auth/v1/health` вместо `GET /rest/v1/`, чтобы не генерировать 500+ Warp timeout записей в сутки.
+5. **Настроить SSH-ключ для `root@46.202.155.56`** (если нужен аудит Docker-логов VPS с этой машины) и **авторизовать `vercel-plugin_vercel`** через карточку плагина.
