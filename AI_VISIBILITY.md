@@ -27,30 +27,32 @@ API Catalog, OpenAPI, Markdown negotiation, ACP discovery.
 
 | Артефакт | Путь | Назначение |
 |---|---|---|
-| llms.txt | `public/llms.txt` → `/llms.txt` | Визитка для LLM ([llmstxt.org](https://llmstxt.org)) |
+| llms.txt | `src/lib/llmsTxt.ts` → `/llms.txt` (route `src/app/llms.txt/route.ts`; до 2026-11-30 был `public/llms.txt`) | Визитка для LLM ([llmstxt.org](https://llmstxt.org)) |
 | MCP manifest | `src/app/.well-known/mcp/route.ts` | Discovery endpoint `/.well-known/mcp` (SEP-1960 style) |
 | Brand API | `src/app/api/mcp/route.ts` | Read-only JSON с фактами о бренде |
 | About / Brand Facts | `src/app/(frontend)/about/` | Каноническая страница `/about` |
-| Organization schema | `src/lib/brandSchema.ts` + `src/components/StructuredData.tsx` | JSON-LD: Organization (`sameAs`: GitHub, LinkedIn, FB, TG; `founder`: Person), WebSite, FAQPage |
+| Organization schema | `src/lib/brandSchema.ts` + `src/components/StructuredData.tsx` | JSON-LD: Organization (`sameAs`: GitHub, LinkedIn person, Instagram, YouTube, FB vanity, TG; `founder`: Vadym Kovalenko; `knowsAbout` GEO/CRO/audit; FB share → `www.facebook.com/erythro.ai`), WebSite. FAQPage is per page (`FaqJsonLd`), in the active locale |
 | GA bootstrap | `src/components/AnalyticsBootstrap.tsx` | `dataLayer` + Consent Mode default в `<head>` |
 | AI referral | `src/lib/aiReferral.ts` | Детект referrer ChatGPT/Perplexity и push в dataLayer |
 | Security headers | `next.config.ts` → `headers()` | CSP, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy |
-| robots + Content Signals | `src/app/robots.txt/route.ts` | `Allow: /` для AI-ботов; `Content-Signal: ai-train=no, search=yes, ai-input=yes` ([contentsignals.org](https://contentsignals.org/)) |
+| robots + Content Signals | `src/app/robots.txt/route.ts` | На `erythro.ai`: `Allow: /` для AI-ботов + `Content-Signal`. На `*.vercel.app`: `Disallow: /` + noindex |
+| Sitemap | `src/app/sitemap.ts` | ISR 1h, static fallback, health cron; home loc `https://erythro.ai`; includes `/blog` + published posts |
+| Blog (SEO/GEO) | `src/app/(frontend)/blog/`, `src/collections/BlogPosts.ts` | `/blog`, `/blog/[slug]`, RSS, BlogPosting JSON-LD, markdown negotiate, footer-only link — see `architecture/blog-seo-geo.md` |
 | Link headers | `src/middleware.ts` + `src/lib/agentDiscovery.ts` | На `/`: `api-catalog`, `service-desc`, `service-doc`, `describedby` (RFC 8288 / 9727) |
 | API Catalog | `src/app/.well-known/api-catalog/route.ts` | `application/linkset+json` каталог публичных API |
 | OpenAPI | `src/app/openapi.json/route.ts` | `rel=service-desc` для Brand API / MCP |
 | Markdown negotiation | `src/lib/markdownNegotiation.ts` + `src/app/api/markdown-negotiate/` | `Accept: text/markdown` → structured Markdown |
 | ACP discovery | `src/app/.well-known/acp.json/`, `src/app/.well-known/acp/` | Agentic Commerce Protocol discovery |
 | security.txt | `src/app/.well-known/security.txt/route.ts` | RFC 9116 vulnerability disclosure (`Contact: order@`) |
-| Sitemap | `src/app/sitemap.ts` | URL `/about` (и др.) |
 | Layout link | `src/app/(frontend)/layout.tsx` | `<link rel="describedby" href="/llms.txt">`, `alternate` markdown |
 
 ### FAQPage (локаль страницы)
 
-Язык вопросов в JSON-LD совпадает с языком видимого FAQ (`en` / `ru` / `he`). Общий FAQ агентства стоит только на главной (`/#faq`). Страницы услуг и `/audit` отдают свой блок. Текст редактируется в админке (группа FAQ у услуги и вкладка FAQ у Audit Page); если список пуст, страница берёт запасной текст из `src/lib/pageFaq.ts`.
+Язык вопросов в JSON-LD совпадает с языком видимого FAQ (`en` / `ru` / `he`). Общий FAQ агентства стоит только на главной (`/#faq`). Страницы услуг и `/audit` отдают свой блок: заголовок вопроса в `<h3>`, прямой ответ, затем список. Тот же текст без HTML уходит в `acceptedAnswer`. Текст редактируется в админке (группа FAQ у услуги и вкладка FAQ у Audit Page); если список пуст, страница берёт запасной текст из `src/lib/pageFaq.ts`. На сайте нет отдельных URL `/ru` и `/he` — язык берётся из cookie, краулер без cookie получает английский.
 
 Тесты: `tests/int/brandSchema.int.spec.ts`, `tests/int/markdownNegotiation.int.spec.ts`,
-`tests/int/acpDiscovery.int.spec.ts`, `tests/int/securityTxt.int.spec.ts`.
+`tests/int/acpDiscovery.int.spec.ts`, `tests/int/securityTxt.int.spec.ts`,
+`tests/int/vercelHost.int.spec.ts`.
 
 Внешний скан: [isitagentready.com](https://isitagentready.com/) — ожидать pass для
 `contentSignals`, `linkHeaders`, `apiCatalog` (после деплоя + Cloudflare).
@@ -137,7 +139,7 @@ curl -s -H "Accept: text/markdown" https://erythro.ai/
 ## Связанные файлы
 
 ```
-public/llms.txt
+src/lib/llmsTxt.ts            (+ src/app/llms.txt/route.ts)
 src/app/.well-known/mcp/route.ts
 src/app/.well-known/api-catalog/route.ts
 src/app/.well-known/acp.json/route.ts
@@ -165,8 +167,9 @@ next.config.ts
 
 ## Чеклист при изменении бренда
 
-- [ ] Обновить факты в `public/llms.txt` (телефон, email, услуги)
+- [ ] Обновить факты в `src/lib/llmsTxt.ts` (телефон, email, услуги)
 - [ ] Проверить `/about` (контент из CMS через `getCachedSiteContent`)
-- [ ] Organization schema подтянет `SiteSettings` и канонические профили — проверить `sameAs` (GitHub, LinkedIn, Facebook, Telegram)
+- [ ] Organization schema подтянет `SiteSettings` и канонические профили — проверить `sameAs` (GitHub, LinkedIn person, Instagram, YouTube, Facebook vanity, Telegram) и `founder` (Vadym Kovalenko)
 - [ ] При смене публичных API — обновить `src/lib/agentDiscovery.ts` (Link header, catalog, OpenAPI)
+- [ ] Новый экспертный контент — публиковать в Blog Posts (`/blog`); related links на `/audit` / services / `/about`
 - [ ] Перезапустить внешний AI visibility / isitagentready scan

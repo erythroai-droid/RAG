@@ -42,7 +42,21 @@
 
 **Client report email (leak):** ссылка не на `/audit/report/…`, а на шаг 4 калькулятора: `https://leak-{locale}.erythro.ai/?report={id}&k={token}` (+ опционально `rev` / `clients` из шага 2). LP при открытии поднимает waiting→ready (CalcResult).
 
-DNS: Cloudflare CNAME → `cname.vercel-dns.com` (Proxied). Vercel Project → Domains: все двенадцать.
+### AI-audit landing (redesigned leak LP)
+
+| Host | Locale | Internal route |
+|------|--------|----------------|
+| `https://ai-audit-en.erythro.ai/` | `en` | `/lp/audit/leak/en` |
+| `https://ai-audit-ru.erythro.ai/` | `ru` | `/lp/audit/leak/ru` |
+| `https://ai-audit-he.erythro.ai/` | `he` | `/lp/audit/leak/he` |
+
+Хосты — `LEAK_LP_HOST_BY_LOCALE` в `src/lib/auditLp.ts` (вне `AUDIT_LP_PRODUCTS`: у лендинга свой роут и клиент). `isAuditLpHost` / `auditLpLocaleFromHost` их учитывают (сплэш, eager-аналитика, Turnstile-политика), `LOCALE_BOOTSTRAP_SCRIPT` лочит язык по хосту. Заявки — `leadChannel=leak_calc` (как калькулятор: без Pro-допродажи, список Leak в админке) + `auditSummary.lp = 'ai-audit'`. Воркер по этому маркеру шлёт ссылку `https://ai-audit-{locale}.erythro.ai/?report={id}&k={token}` и письмо в формулировках аудита (`copyForLocale(..., aiAuditLp)` в `services/audit-agent/src/mail.js`). Переключателя языка на лендинге нет (с 2026-11-19): каждый язык — свой субдомен.
+
+**Индексация и OG (с 2026-11-20):** страница `ai-audit-*` индексируется (`robots: index, follow`, proxy не ставит `X-Robots-Tag` на корень/внутренний путь этих хостов; редиректы с них на основной сайт остаются noindex). Canonical = свой субдомен, hreflang en/ru/he + x-default=en. OG: `leakLpCopy.ogTitle` / `ogDescription`, картинка `public/images/og/ai-audit-lp-en.jpg` (1200×630, пока одна английская для всех локалей — `ogImageForLeakLp` в `src/lib/ogImages.ts`). URL картинки на `erythro.ai` — появится после деплоя сайта.
+
+**GA4-события лендинга (с 2026-11-20, `src/lib/leakLpAnalytics.ts`):** у всех параметры `lp=ai_audit`, `lp_locale`, UTM. `lp_step` (step: form | details | waiting | ready | failed, + `report_id`; dev `?preview=` не шлётся), `form_start` (первый ввод в форму), `whatsapp_click` (placement: header | faq | result | other), `lp_cta_click` (cta: sample_report | open_report | to_form | nav | report_cta), `promo_video` (action: sound_on | sound_off | next | prev | dot | complete, video). Клики ловятся делегированно на `.lk-root`; видео-слайдер шлёт свои. Заявка — прежний `qualify_lead`, но `lead_source=ai_audit` (калькулятор остаётся `leak_calc`). События не дают согласие на cookies (Consent Mode). В GA4 Admin параметры нужно зарегистрировать как custom dimensions (event scope), иначе в отчётах их не видно.
+
+DNS: Cloudflare CNAME → `cname.vercel-dns.com` (Proxied). Vercel Project → Domains: все двенадцать (+ три `ai-audit-*`).
 
 Публичный RU free-хост — **`audit-ru`**. Label `audit-rus` в коде только как alias middleware (DNS на него не публиковался → NXDOMAIN).
 
@@ -62,14 +76,6 @@ DNS: Cloudflare CNAME → `cname.vercel-dns.com` (Proxied). Vercel Project → D
 
 Отдельный UI (`AuditLpClient`): бренд, короткий hero, 3 карточки, 3 шага, cookie banner, ссылки privacy/terms на `erythro.ai`. Без полного Navbar, FAQ, табов pricing, splash.
 
-Для **`leak-{en,ru,he}.erythro.ai`** (`AuditCalcClient` + `AuditCalcFlow` + `auditCalcCopy.ts`):
-- Оффер сфокусирован на связке **AI Website Audit (CRO & GEO Visibility) + Revenue Leak Calculator** (`checkout flow` заменён на `lead forms (CRO)` / `טפסי לידים (CRO)`).
-- Первый экран (шаги 1–3) рендерит видимый `<h1>`, а на шаге 4 и в `failed` — единый `<h1 className="sr-only">`.
-- Поддерживается динамический **UTM Message Match** под все 3 языка (`EN`, `HE`, `RU`) по `utm_content` (ID Ad Group или slug) и `utm_term`/`keyword`:
-  - `ai_geo` (`197400968130` / `204838307449` / `ai_geo` или `ai`, `geo`, `aeo`, `llm`, `chatgpt`, `perplexity`, `claude`, `סוכני`, `בינה`, `ии`, `нейросет`, `чатгпт`, `перплексити`)
-  - `cro` (`205134464874` / `202376409095` / `cro` или `cro`, `conversion`, `convert`, `lead`, `drop`, `funnel`, `המרה`, `המרות`, `לידים`, `נשירת`, `конверс`, `лид`, `заявк`, `воронк`, `продаж`, `отказ`)
-  - `default` (универсальный `AI, CRO & GEO AUDIT: WHERE YOU LOSE LEADS IN GOOGLE & AI SEARCH` на EN / HE / RU).
-
 | Product | Форма | API |
 |---------|--------|-----|
 | Free | `AuditLpForm` (email + website) | `POST /api/contact` + `trackFreeAuditLead` |
@@ -83,7 +89,15 @@ Paid: редирект на hosted Grow; лаборатория стартует
 
 ## SEO / robots
 
-`noindex, nofollow` (middleware `X-Robots-Tag` + metadata). Каноникал — свой субдомен. Органика остаётся на `/audit` и `/order/…`.
+| Surface | Indexing | Notes |
+|---------|----------|--------|
+| `ai-audit-*` (AI-audit landing) | **index, follow** | Separate pages; canonical = own host |
+| `audit-*` (free) | **index, follow** | Same; meta + no `X-Robots-Tag` on the LP response |
+| `leak-*` (calc) | **index, follow** | Same |
+| `audit-pro-*` / `audit-diag-*` | **noindex, nofollow** | Paid ads LPs; meta + `X-Robots-Tag` aligned |
+| `erythro.ai/lp/audit/*` | **noindex** (`X-Robots-Tag`) | Internal paths; canonical still points at the subdomain so they do not compete with organic `/audit` |
+
+SSR `html lang` / `dir` come from the dedicated `(audit-lp)` root layout via proxy header `x-lp-locale` (Hebrew → `lang="he" dir="rtl"`). Main-site ISR layout stays locale-agnostic (PIT-056).
 
 ## Локальная проверка без DNS
 

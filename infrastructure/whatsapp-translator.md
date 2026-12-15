@@ -55,6 +55,8 @@ Hebrew and Arabic replies get right-to-left marks at the end of lines that end i
 
 Outgoing script guard (2026-11-20): outgoing prompts and the IT glossary (`core/glossary.py`) are isolated per target language so Hebrew rules/terms never enter Arabic prompts (and vice versa). Foreign RTL scripts in dialogue context (e.g. a Hebrew Facebook ad) are stripped before translating to Arabic. Every outgoing translation passes a deterministic script validator (`validate_translation_script` in `core/whatsapp_translator.py`); on forbidden characters (such as Hebrew inside Arabic) the worker automatically retries up to 2 times with correction feedback, and if the violation persists raises `TranslationScriptError` — blocking WhatsApp delivery and notifying the operator in Telegram (or returning HTTP 502 in PWA) rather than sending corrupted text. Incoming language detection strips URLs/e-mails before counting scripts and prevents LLM confusion between unambiguous Arabic and Hebrew. `core/engine.py` skips Gemini `thought: true` parts when extracting JSON answers.
 
+Reply formatting (2026-12-14): both outgoing prompts require the translation to keep the operator's layout: line breaks, blank lines, list markers, indents, emoji and WhatsApp markup (`*bold*`, `_italic_`, `~strikethrough~`, ` ``` `, `` ` ``, `> ` quote) in the same places, with `\n` inside the JSON string. Verbatim (`!!`) text and the BiDi marks keep line breaks as they are. The PWA shows message and preview text with line breaks (`white-space: pre-wrap`); a long preview scrolls inside its card (PIT-201).
+
 Latin-script languages other than English (French, Spanish, German) are treated as English, so the reply goes out in English. Chinese and other scripts without Hebrew, Arabic, Cyrillic, or Latin are also labeled English. The original line on the card still shows the customer's text.
 
 ## Verbatim tag
@@ -125,6 +127,9 @@ Webhook and translation failures (2026-10-14): `POST /webhook/whatsapp` stores e
 | `POST /conversations/{id}/read` | unread to 0 |
 | `POST /conversations/{id}/preview` | what would go out: translation into the reply language, or the text after `!!` |
 | `POST /conversations/{id}/send` | sends; with `outgoing` from the preview the customer gets exactly that text. 409 outside the 24-hour window, 429 over 30 replies per minute |
+| `GET /conversations/{id}/templates` | approved templates the core can fill, customer's language first; `configured: false` without `WHATSAPP_BUSINESS_ACCOUNT_ID`; `?refresh=true` skips the 5-minute cache; 502 `templates_unavailable` |
+| `POST /conversations/{id}/template-preview` | `{name, language, text}` → `{param, text}`: the variable translated into the template's language on one line, and the whole message |
+| `POST /conversations/{id}/template-send` | sends the template (any window); `param` from the preview is sent as is. 422 `template_text_required` / `template_too_long` / `language_out_of_package`, 404 `template_not_found`, 502 `meta_<code>` |
 | `POST /contacts`, `PATCH /contacts/{id}` | add a contact (E.164), name or language; naming clears `is_new` |
 | `GET /attachments/{id}` | customer media, fetched from Meta on demand (files are not stored) |
 | `GET /events` | SSE: `message`, `status`, `conversation` events with ids; the client refetches |
@@ -164,9 +169,15 @@ The browser is not trusted: only known fields of known types are kept; free text
 
 Magic Link (a limited engineer session in the client PWA) is not built: decided 2026-10-11 to start with this report and return to Magic Link only if the report proves too little.
 
-## Not implemented yet
+## Templates and quick reply buttons (2026-12-14)
 
-A first message to a number that has not written yet. Meta rejects free text. It needs an approved marketing template, a payment method, and prior consent. Parked in `docs/PLAN-deferred.md` § WhatsApp first outbound until that traffic appears. The Telegram command does not exist yet.
+After 24 hours without a customer message (or before the first one) Meta accepts only an approved template. Details, setup and the template texts in four languages: `docs/whatsapp-templates.md`.
+
+- Templates are created in WhatsApp Manager; the core reads them from `GET /{WHATSAPP_BUSINESS_ACCOUNT_ID}/message_templates` (`core/templates.py`, cache 5 minutes). Usable: approved, one positional variable `{{1}}` or none, text header without variables, quick reply / static URL / phone buttons; Meta's own sample `hello_world` is never offered. `python -m core.admin templates` lists every template with its status and why the PWA cannot send it.
+- In the PWA a closed window replaces the reply field with the template composer. The variable is the operator's text translated into the template's language by `translate_outgoing`, on one line (Meta refuses line breaks in variables); `!!` sends it as written. Stored as `kind='template'`, `note='template:<name>'`, `sent_text` = header, body and footer as the customer sees them.
+- Templates named `targo_…` get button payloads `targo:continue`, `targo:call_me`, `targo:not_now` (buttons 1–3). A tap arrives as `type: button` (or `interactive` button/list reply); before 2026-12-14 these were dropped. With a Targo payload the core skips translation: `kind='button'`, `note='button:<code>'`, `text_ru` "Нажата кнопка «…»", a Telegram card with the intent, push ("Клиент просит позвонить" for `call_me`). Other button taps are translated like text. A tap opens the 24-hour window like any customer message; the first one also gets the greeting with the data notice.
+- Meta refusals: a send refused at once is stored `failed` with Meta's code and the PWA gets `meta_<code>`; a later `failed` status is logged and reported in Telegram ("⚠️ Шаблон для … не доставлено: <reason>"). The PWA shows the reason under the message for 131047, 131026, 131049, 131050, 131056, 131042, 132001, 132015, 132016, else Meta's text.
+- Not built: sending templates from Telegram, opt-in records, the 250 new numbers per day count.
 
 Selling the bot to other companies is a Tech Provider rollout: each client gets their own number, Meta bill, and Telegram chat. Checklist: `docs/infrastructure/whatsapp-tech-provider.md`.
 

@@ -61,6 +61,7 @@
 |---|---|
 | `/audit` | Лендинг / заказ AI-аудита (существующий) |
 | `/order/audit-free`, `/order/audit-diagnostic`, `/order/audit-pro` | Чекаут по тарифу (платные — Grow); данные из Plans `kind: audit` |
+| `/order/audit-pro-ads` | Meta / ads promo Pro ₪390 (скрыт из pricing; email CTA). См. [`audit-pro-offer-funnel.md`](./audit-pro-offer-funnel.md) |
 | Pricing card **Manual** on `/audit` | Документ Plans `audit-manual`, `checkoutMode: contact` — `#contact-modal` (без `/order` / Grow) |
 | **`/audit/report/[id]?k=…`** | **Выдача результата** (polling; готовый отчёт → standalone HTML; без `k` → 404) |
 
@@ -78,7 +79,7 @@
 
 | Поле | Назначение |
 |---|---|
-| `name`, `email`, `phone`, `message` | Контакт клиента |
+| `name`, `email`, `phone`, `message` | Контакт клиента. Для free (`audit-free` / `/audit`): только `email` (+ website / report language); `name` и `phone` не собираем |
 | `source` | `audit` для заявок аудита |
 | `locale` | Язык UI сайта |
 | `website` | Проверяемый URL. На blur формы: DNS A/AAAA на публичный IP через `POST /api/audit/check-website` (`src/lib/checkWebsite.ts`). **Не** HTTP-fetch пользовательского URL (SSRF). n8n для этой проверки не используется. |
@@ -206,7 +207,7 @@ DNS (Cloudflare Free, Proxied): `n8n`, `agent-api` → IP VPS. SSL Mode к origi
 ```yaml
 services:
   n8n:
-    image: docker.n8n.io/n8nio/n8n:2.47.6
+    image: docker.n8n.io/n8nio/n8n:2.50.9
     container_name: n8n_app
     restart: unless-stopped
     environment:

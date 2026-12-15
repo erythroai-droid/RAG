@@ -26,7 +26,7 @@
 | MI-001 | счётчик | шкала AI «4 замечания» при 5 пробелах | 3× порог | 238, 240, 243 |
 | MI-002 | порядок | топ-3 не по показанному статусу | 3× | 238, 240, 243 ✔ исправлено в ветке `fix/report-minor-issues-006-002-011` (PIT-153), не влито, воркер не передеплоен |
 | MI-003 | язык/факт | GA4: английская вставка и «stub в head» | 3× | myblindspot.eu (RU), 238, 240 ✔ исправлено (PR #345), воркер передеплоен 30.10, проверено локальным прогоном |
-| MI-004 | факт | «Google Tag Manager» без контейнера GTM | 2× | 239, 240 |
+| MI-004 | факт | «Google Tag Manager» без контейнера GTM | 3× порог | 239, 240, 288 ✔ исправлено в ветке `fix/audit-gtm-detect` (PIT-204), на проде ✓ — PR #550, VPS worker redeploy 14.12 (md5 = `main`) |
 | MI-005 | шаблон | текст CWV с цифрами не по замеру | 1× | 239 |
 | MI-006 | формулировка | «1.» вместо числа нарушений | 3× | 239, 240, 243 ✔ исправлено в той же ветке (PIT-153), не влито |
 | MI-007 | формулировка | шкала «Лиды» «внимание» при непроверенной проверке (по задумке) | 1× | 239 |
@@ -35,6 +35,10 @@
 | MI-010 | факт | «consent stub (Consent Mode default)» при пустом consent в dataLayer | 1× | 240 |
 | MI-011 | порядок/статус | GA4 «Критично» в чеклисте, «точка роста» в топ-3 и плане | 1× | 243 ✔ исправлено в той же ветке (PIT-153), не влито |
 | MI-012 | счётчик | калькулятор утечек: сумма считается от 5,3%, на экране 5% | 1× | 264 |
+| MI-013 | счётчик | LP и HTML-отчёт — разные общие баллы (65 / 69; 70 / 75) | 2× | 286, 289 |
+| MI-014 | формулировка/статус | LP: SEO «видны поиску и ИИ» рядом с AI «ИИ почти не видят сайт» (CRITICAL) | 2× | 286, 289 |
+| MI-015 | шаблон | LP-тексты «Доверие» и «Формы» не по замеру (предупреждение браузера, HTTPS, «застрявшая кнопка» без формы) | 2× | 286, 289 |
+| MI-016 | факт | «нет JSON-LD Organization» при подтипе (ProfessionalService); битый JSON-LD не замечен | 2× | 289, 288 |
 
 ## Записи
 
@@ -69,7 +73,7 @@
 - **Что не так:** на сайте нет контейнера GTM. GA4 (`G-7YPY10GX99`) и Google Ads (`AW-1030468449`) подключены через `gtag.js` со скриптом `ga4.js`, `dataLayer` содержит только `config`. Google Ads в списке нет.
 - **Причина:** вероятно, детектор принимает домен `googletagmanager.com` (источник `gtag.js`) за контейнер GTM. Файл уточнить (платформенные правила `platformRules` / детектор технологий).
 - **Доработка (не делаем):** считать GTM только при `GTM-…` или `gtm.js`; `gtag.js?id=AW-…` показывать как Google Ads.
-- **Повторы:** 2× — 239, 240 (в 240 только `gtag.js?id=GT-WB77JGBK`, контейнера GTM нет).
+- **Повторы:** 3× — 239, 240 (в 240 только `gtag.js?id=GT-WB77JGBK`, контейнера GTM нет), 288 (только `gtag.js?id=G-3XXL9E6KJ9`, контейнера нет). **Порог достигнут — сообщено пользователю 2026-12-14.** **Причина найдена:** правило в `AuditCollector.java` засчитывало `window.google_tag_manager`, а его создаёт и gtag.js (ключи `G-…`, `dataLayer`). **Исправлено 2026-12-14 в ветке `fix/audit-gtm-detect` (worktree `C:/dev/erythro-ai-gtm`, PIT-204):** окно считается только с ключом `GTM-…`. Проверено в браузере: baitshelmilim — старое правило true, новое false; drshivuk (GTM-TT2CQRJG) — новое true. `mvn compile` ✓; собранный `TECH_FINGERPRINT_SCRIPT` в Playwright: baitshelmilim — без GTM, drshivuk — с GTM (юнит-тестов у аудитора нет). Google Ads (`AW-`) отдельной технологией не добавлен. На проде 2026-12-14: PR #550 → `main` `9a74492`, VPS worker redeploy из `fa2ed6d`, md5 в контейнере = `main`.
 
 ### MI-005 · шаблон · текст CWV с цифрами, не связанными с замером
 
@@ -134,6 +138,50 @@
 - **Что не так:** процент на экране округлён вниз до 5%, а сумма считается от неокруглённых 5,3% и затем округляется до сотни. От показанных 5% по той же формуле вышло бы 950 ₪ в месяц и 11 400 ₪ в год.
 - **Причина:** `CalcResult` в `CalcReport.tsx`: `computeLeak(breakdown, …)` берёт `breakdown.total`, на экран идёт `losses.total`. Формула `p / (1 − p)` задумана (`revenueLeak.ts`), поэтому 5% от 18 000 и не равно сумме.
 - **Класс:** счётчик · **Повторы:** 1× — 264.
+
+### MI-013 · счётчик · LP и HTML-отчёт показывают разные общие баллы
+
+- **Отчёт:** 286 · Free · EN · craft-and-cast.com · 2026-12-12.
+- **Где:** экран результата `ai-audit-en` — «65/100 Attention», в протоколе «SITE SCORE 65»; HTML Free-отчёт (`/api/audit/report/286/html`) — «Overall score 69/100».
+- **Что не так:** у одного отчёта два итоговых балла; клиент видит оба (ссылка «Open Free report» на том же экране).
+- **Причина (предположение, код не смотрел):** LP — среднее 4 этапов воронки (74, 35, 79 = (100+57)/2, 72 → 65); HTML — свой вес по 5 шкалам.
+- **Класс:** счётчик · **Повторы:** 2× — 286, 289 (LP «70/100», HTML «75/100»).
+
+### MI-014 · формулировка/статус · LP: SEO «видны поиску и ИИ» рядом с AI «ИИ почти не видят сайт»
+
+- **Отчёт:** 286 · Free · EN · craft-and-cast.com · 2026-12-12.
+- **Где:** LP, «5-Area Diagnostic Results»: SEO & Visibility 100 — «The site is visible to search and AI.»; AI Visibility 57 CRITICAL — «Search engines and AI assistants hardly see the site: new customers do not find you.»
+- **Что не так:** две карточки противоречат друг другу. Вторая завышена: robots.txt пускает всех, `llms.txt` полный (EN/HE, услуги, цены, контакты), JSON-LD LocalBusiness есть, SEO Lighthouse 100/100; не хватает только MCP, /about, describedby, Content-Signal, Markdown. В HTML-отчёте та же находка — «NEEDS ATTENTION», на LP — CRITICAL.
+- **Причина:** шаблонный текст LP по порогу балла; пороги статуса LP и HTML разные.
+- **Класс:** формулировка/статус · **Повторы:** 2× — 286, 289 (у 289 ещё и `llms.txt` есть, а LP обещает его сделать).
+
+### MI-015 · шаблон · LP-тексты «Доверие» и «Формы» не по замеру
+
+- **Отчёт:** 286 · Free · EN · craft-and-cast.com · 2026-12-12.
+- **Где:** LP «Why it happens», п. 4 Trust: «The site may feel unreliable or trigger a browser warning»; «What we fix», Trust: «HTTPS, security headers and error monitoring»; п. 1 Forms: «a stuck button, awkward phone field, or a form that will not send».
+- **Что не так:** HTTPS с HSTS есть, `nosniff` есть, Best Practices 100/100 — предупреждения браузера не будет, HTTPS чинить нечего. Формы на главной нет вовсе (HTML-отчёт так и пишет), а текст LP описывает сломанную форму. Сайт на Wix: CSP и X-Frame-Options владелец сам не выставит.
+- **Причина:** общие тексты этапов LP, не зависят от находок.
+- **Класс:** шаблон · **Повторы:** 2× — 286, 289 (Best Practices 96, HTTPS есть; формы на главной нет).
+
+### MI-016 · факт · «нет JSON-LD Organization» при подтипе Organization
+
+- **Отчёт:** 289 · Free · EN · drshivuk.co.il · 2026-12-13.
+- **Где:** топ-3 №01 и Шаг 1 — пробелы AI: «JSON-LD Organization».
+- **Что не так:** на главной есть JSON-LD `ProfessionalService` (подтип LocalBusiness → Organization) с name, url, sameAs, адресом и телефоном. Аудитор принимает только точные `Organization` / `LocalBusiness`. Зато не замечено, что 4 из 6 блоков JSON-LD (Service ×2, Product, FAQPage) — невалидный JSON (переводы строк внутри строк), их Google не читает.
+- **Причина:** `AuditCollector.java` `AI_VISIBILITY_SCRIPT` → `inspectOrgNode` (стр. ~409), список типов без подтипов; ошибки `JSON.parse` не считаются находкой.
+- **Класс:** факт · **Повторы:** 2× — 289, 288 (`ProfessionalService` с founder, sameAs, telephone, knowsAbout; блок один, JSON валидный).
+
+### Сверка отчёта 288 с сайтом (2026-12-14)
+
+baitshelmilim.co.il · Free · HE (собран в Lovable: React + TanStack Router с SSR, Vite, Tailwind, lucide; хостинг Vercel; 66 URL в sitemap, ~50 статей-ответов на вопросы клиентов). Клиент ответил «סקירה» на первое письмо nurture. Проверено curl и браузером: заголовки 1/6 (только HSTS) — совпало; robots.txt открыт всем, без Content-Signal — совпало, Шаг 1 подходит к файлу; `/llms.txt`, `/.well-known/mcp`, `/about` — 404, Markdown-ответа нет (406), describedby нет — совпало; axe-core 4.10.2 — 2 правила (`aria-prohibited-attr` ×6 на звёздах отзывов, `color-contrast` ×1 на кнопке WhatsApp) — совпало с «2»; форма + WhatsApp + телефон + e-mail, honeypot `_honey` есть — совпало; `dataLayer` без `consent default` — отчёт пишет «Consent Mode default חלקית», статус «внимание» верный, формулировка мягче факта. Заявления о доступности на главной нет (ссылки не найдено). **Не совпало:** MI-016 («нет JSON-LD Organization» при `ProfessionalService`), MI-004 («Google Tag Manager» при одном `gtag.js?id=G-…`). Не проверено: числа Lighthouse (квота PageSpeed API исчерпана). Письмо nurture №1 советует «первым шагом — FAQ», а у сайта уже ~50 статей в формате вопрос-ответ: совет шаблонный.
+
+### Сверка отчёта 289 с сайтом (2026-12-14)
+
+drshivuk.co.il · Free · EN (сайт на иврите + /ru/, WordPress 7.1.5 + BeTheme/WPBakery, Polylang, Hostinger + LiteSpeed за Cloudflare, `X-Powered-By: PHP/8.4.28`). Проверено curl: заголовки 1/6 (только `CSP: upgrade-insecure-requests`) — совпало; на главной формы нет (только поиск), канал — WhatsApp (`wa.me/972555172565`) — совпало; GTM-TT2CQRJG + G-FX5EE2G9GM, `gtag('consent','default')` нет, CookieYes без Google Consent Mode (через Rocket Loader) — совпало; robots.txt без Content-Signal, `/.well-known/mcp` 404, describedby нет, Markdown-ответа нет — совпало; `/llms.txt` 200 (6,6 КБ, содержательный) — в Free не показывается, ок. Sitemap: robots.txt указывает `sitemap.html` (HTML), `sitemap.xml` есть, но не объявлен. Лидформа CF7 есть на «יצירת קשר», капчи в HTML нет (в Free не проверяется — по задумке). Заявление о доступности есть (`/negishut/`). Не проверено: числа Lighthouse, axe. **Не совпало (серьёзное, передано пользователю):** блок «Critical PHP risk (CVE-2026-109618 / CVE-2026-109619)» и бейджи Critical на WordPress/PHP — сайт на PHP 8.4.28, а исправление вышло в 8.4.27 (21.10.2026); версия видна в заголовке, но рендер ставит Critical на любой PHP. Кнопка WhatsApp под этим блоком шлёт готовый текст «flagged a critical PHP risk… I need help fixing it» — заявка клиента могла прийти отсюда. Причина: `render-v2-reports.mjs` ~2399, проверка только по наличию PHP/CMS в технологиях. Плюс MI-016.
+
+### Сверка отчёта 286 с сайтом (2026-12-13)
+
+craft-and-cast.com · Free · EN (сайт на иврите, Wix + Wix Stores/Bookings, Cloudflare). Проверено браузером и curl: Lighthouse-цифры не перепроверял; заголовки — HSTS и `nosniff` есть, CSP / X-Frame-Options / Referrer-Policy нет; robots.txt открыт, без Content-Signal; `/llms.txt` 200 (содержательный); `/.well-known/mcp` и `/about` — 404; JSON-LD WebSite + LocalBusiness — совпало. **Не совпало (серьёзное, не мелкое, передано пользователю):** на главной кнопка «שלחו לנו הודעה בוואטסאפ» ведёт на `https://wa.link/org66q` (→ WhatsApp), плюс `tel:+972547733255` и `mailto:`. Отчёт пишет «No chat widget or direct WhatsApp/Telegram links» (топ-3 №02, CRITICAL), «Lead channels: none», «Instant contact channel: none», вердикт «нет формы, мессенджера или чата»; на LP из-за этого «Inquiry form» −10% — самая большая потеря. Причина: маркеры мессенджеров `wa.me` / `api.whatsapp.com` в `AuditCollector.java` (стр. ~278, ~611, ~767) и `/wa\.me|whatsapp\.com/` в `render-v2-reports.mjs` (~2330) не знают коротких ссылок `wa.link`; `tel:` и `mailto:` каналом не считаются. **Исправлено 2026-12-13 в ветке `fix/audit-wa-link` (PIT-200), не закоммичено, воркер не передеплоен.**
 
 ### Сверка отчёта 244 с сайтом (2026-10-30)
 
