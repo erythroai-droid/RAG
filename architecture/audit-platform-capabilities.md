@@ -29,11 +29,12 @@
 
 ## 3. Что определяет аудит
 
-Три независимых ответа:
+Четыре независимых ответа:
 
 | Слой | Вопрос | Пример |
 |---|---|---|
 | Платформа | На чём сделан сайт | Wix, WordPress, Next.js |
+| Серверный язык | На чём работает серверная часть | PHP, Node.js, Python, Java, ASP.NET |
 | Размещение | Где он работает | сама платформа, Vercel, хостинг |
 | Защита перед сайтом | Через кого идут запросы и **чья** она | Cloudflare клиента или Cloudflare платформы |
 
@@ -58,7 +59,39 @@
 
 Почти все признаки взяты с одного сайта. До выпуска нужны 2–3 сайта на каждую платформу. Lovable по `$_TSR` называть нельзя: пишем «React / TanStack», Lovable подтверждает клиент.
 
-Уже распознаются: WordPress, Elementor, WooCommerce, Shopify, Wix, Squarespace, Webflow, Tilda, Drupal, Joomla, Ghost, Bitrix, OpenCart, Magento, PrestaShop, Payload CMS.
+Уже распознаются платформы: WordPress, Elementor, WooCommerce, Shopify, Wix, Squarespace, Webflow, Tilda, Drupal, Joomla, Ghost, Bitrix, OpenCart, Magento, PrestaShop, Payload CMS.
+
+### 3.2. Серверный язык
+
+Сейчас аудит узнаёт PHP, ASP.NET и Express. Добавляем Node.js, Python и Java.
+
+| Язык | Сильный признак: достаточно одного | Слабый признак: только вместе с другим |
+|---|---|---|
+| Node.js | `X-Powered-By: Express` ✓ или `Next.js`; cookie `connect.sid` ✓ | сайт на Next.js, Nuxt или Remix: он может быть и готовыми файлами без Node.js |
+| Python | `Server`: `gunicorn`, `uvicorn`, `Werkzeug`, `WSGIServer`, `CPython`; поле формы `csrfmiddlewaretoken` (Django) | cookie `csrftoken` ✓ и `sessionid` ✓ вместе (Django) |
+| Java | cookie `JSESSIONID` ✓; `;jsessionid=` в адресах; `Server`: `Apache-Coyote`, `Jetty`, `GlassFish`, `WildFly`, `WebLogic` | `X-Powered-By: Servlet` или `JSP` без версии |
+| PHP, ASP.NET | как сейчас, плюс cookie `PHPSESSID` ✓, `ASP.NET_SessionId` | — |
+
+Правила:
+
+1. **Язык самой платформы не показываем.** У base44 сервер отвечает `uvicorn`, то есть работает на Python, но владельцу это ничего не даёт. На конструкторе и в магазине-сервисе язык остаётся только в данных для команды.
+2. **«Не определили» здесь обычный ответ.** Cloudflare и nginx заменяют заголовок `Server`, а `X-Powered-By` часто отключают. Отчёт не пишет «сервер не на Java».
+3. **Два языка сразу возможны:** сайт на Next.js, а форма уходит на Python. Показываем язык главной страницы. Язык сервера форм записываем отдельно, если он ответил сам во время аудита. Специальных запросов к нему не делаем.
+4. **`Apache-Coyote` — это Tomcat, то есть Java.** Сейчас такой сервер получит метку «Apache»: код ищет любое слово `apache`.
+5. **Cookie читаем из ответа сервера и сохраняем только имена.** Имена вроде `JSESSIONID` скрипту страницы обычно не видны, поэтому нужен заголовок `Set-Cookie`. Значения не записываем.
+6. **Версию не угадываем.** Предупреждение об устаревшей версии, как у PHP, возможно, только если сервер сам её показал.
+
+**Что это меняет в советах**
+
+| Язык | Заголовки безопасности: куда направить разработчика |
+|---|---|
+| Node.js, Express | библиотека Helmet; она же убирает `X-Powered-By` ✓ |
+| Next.js | функция `headers()` в настройках ✓ |
+| Python, Django | `SecurityMiddleware`; HSTS по умолчанию выключен ✓, включать с малого срока ✓ |
+| Python, другое | код приложения или веб-сервер перед ним |
+| Java, Spring Security | HSTS, `X-Frame-Options` и `X-Content-Type-Options` ставятся сами ✓, CSP нужно задать ✓. Если первых трёх нет, проверить, не отключены ли они и не теряются ли по дороге |
+| Java, другое | код приложения или веб-сервер перед ним |
+| Не определили | нейтральный пример HTTP-заголовков, как сейчас |
 
 ## 4. Таблица возможностей
 
@@ -97,6 +130,9 @@
 | Next.js | Р ✓ | Р | Р | Р | Р |
 | React, Vue, HTML | Р (на размещении) | Р | Р | Р | Р |
 | Laravel, PHP, ASP.NET | Р | Р | Р | Р | Р |
+| Node.js (Express и другие) | Р ✓ | Р | Р | Р | Р |
+| Python (Django, Flask, FastAPI) | Р ✓ | Р | Р | Р | Р |
+| Java (Spring, Tomcat) | Р ✓ | Р | Р | Р | Р |
 | **Не определили** | ? | ? | ? | ? | ? |
 
 ### 4.2. Формы и поиск
@@ -213,12 +249,12 @@
 
 | Что | Где |
 |---|---|
-| Распознавание трёх слоёв | `AuditCollector.java`: `platformRules`, `pickPlatform`, список `technology_headers` |
+| Распознавание платформы, языка, размещения и защиты | `AuditCollector.java`: `platformRules`, `pickPlatform`, `mergeDetectedTechnologies`, список `technology_headers`, имена из `Set-Cookie` |
 | Таблица | новый файл `QA_Auditor/scripts/platforms/capabilities.json`, у каждой записи поле `source` со ссылкой на справку |
 | Шаги по платформам | `QA_Auditor/scripts/platforms/<платформа>.mjs`; `wix-guide.mjs` переезжает сюда первым, тексты не меняются |
 | Выбор совета | `fix-guide.mjs`, `guideText`: вместо `isWix` — запрос к таблице |
 | Отчёт | `render-v2-reports.mjs`: 17 строк с `onWix` |
-| Передача на сайт | `pickSiteFacts` в `runQaAuditor.js`: к фактам добавляются платформа, размещение и готовые ответы |
+| Передача на сайт | `pickSiteFacts` в `runQaAuditor.js`: к фактам добавляются платформа, язык сервера, размещение и готовые ответы |
 | Экран, заказ, письма | `auditSiteFacts.ts`, `fixPlanWix.ts`, `heroAlerts.ts`, `order/[slug]/page.tsx`, `startReplyCopy.ts`, `auditNurtureCopy.ts` |
 
 - **Копии таблицы на сайте не будет.** Сайт и воркер выкладываются отдельно, и две копии разойдутся. Воркер решает сам и передаёт готовый ответ.
@@ -235,13 +271,13 @@
 
 | Этап | Что входит | Готово, когда |
 |---|---|---|
-| 1 | Распознавание трёх слоёв; таблица для всех платформ; перенос Wix; аналитика и реклама; исправления из раздела 8 | сайты из раздела 2 определяются верно, кроме Konimbo; Lovable показывается как React / TanStack; отчёт Wix не изменился; ни одна запись без источника не попала клиенту |
+| 1 | Распознавание платформы, языка сервера, размещения и защиты; таблица для всех платформ; перенос Wix; аналитика и реклама; исправления из раздела 8 | сайты из раздела 2 определяются верно, кроме Konimbo; Lovable показывается как React / TanStack; Node.js, Python и Java находятся на тестовых ответах сервера; отчёт Wix не изменился; ни одна запись без источника не попала клиенту |
 | 2 | Шаги WordPress, WooCommerce, Elementor и своей разработки | у каждой темы есть шаги на RU / EN / HE со ссылкой на справку |
 | 3 | Оплата: система, место ввода карты, скрипты; блок в Pro для магазинов | проверено на 5 магазинах |
 | 4 | Шаги base44 и Lovable, затем Shopify, SITE123, Duda, OpenCart, Konimbo | как в этапе 2 |
 | 5 | Шаги Tilda, Webflow, Squarespace, Drupal, Joomla, Bitrix, Magento, PrestaShop, Ghost | по мере появления таких клиентов |
 
-**Проверка этапа 1.** Сохранённые страницы и заголовки: 1–3 сайта на платформу и два ложных случая (обычный сайт с картинкой с Wix; сайт на TanStack не из Lovable). Тестов на распознавание платформы сейчас нет. Набор общий с этапом B плана качества.
+**Проверка этапа 1.** Сохранённые страницы и заголовки: 1–3 сайта на платформу и два ложных случая (обычный сайт с картинкой с Wix; сайт на TanStack не из Lovable). Для языков сервера: ответы Express, Django, `uvicorn`, Tomcat и Jetty, обычный Apache без Java и base44, где Python клиенту не показывается. Тестов на распознавание платформы сейчас нет. Набор общий с этапом B плана качества.
 
 **Выпуск этапа 1:** лаборатория и воркер вместе, затем сайт. Сначала один прогон без писем клиенту.
 
@@ -257,6 +293,7 @@
 - Справка base44, Lovable, Duda, Shopify и других открыта только в выдержках поиска. Страницы целиком не читали.
 - Konimbo: сайты закрыты защитой, статьи справки противоречат друг другу и старые.
 - Не нашли официальных ответов: заголовки безопасности у SITE123, Duda, Tilda, Squarespace, Ghost; аналитика у Lovable и Squarespace.
+- Python и Java на сайтах клиентов ещё не встречались, кроме самой платформы base44. Имена серверов в разделе 3.2 без ✓ взяты по памяти: проверить на настоящих ответах.
 - Два сайта из 14 без CMS не открылись.
 - Тесты и полный аудит не запускались.
 
@@ -275,5 +312,6 @@
 - **WordPress, WooCommerce:** [фильтр robots.txt](https://developer.wordpress.org/reference/hooks/robots_txt/), [плагин с заголовками (пример)](https://wordpress.org/plugins/hide-my-wp/), [Meta](https://woocommerce.com/document/facebook-for-woocommerce/), [Google](https://woocommerce.com/document/google-for-woocommerce/get-started/setup-and-configuration/)
 - **Другие CMS:** [Joomla](https://docs.joomla.org/J4.x:Http_Header_Management), [Drupal Security Kit](https://www.drupal.org/project/seckit), [Magento CSP](https://developer.adobe.com/commerce/php/development/security/content-security-policies), [PrestaShop](https://docs.prestashop-project.org/v.9-documentation/user-guide/configuring-shop/shop-parameters/traffic/seo-and-urls), [Ghost robots.txt](https://ghost.org/help/modifying-robots-txt/), [Ghost Code injection](https://ghost.org/changelog/code-injection.md), [OpenCart, модули защиты форм](https://www.opencart.com/index.php?route=marketplace%2Fextension&filter_search=recaptcha)
 - **Next.js:** [headers](https://nextjs.org/docs/app/api-reference/config/next-config-js/headers), [CSP](https://nextjs.org/docs/app/guides/content-security-policy)
+- **Серверные языки:** [Express, безопасность](https://expressjs.com/en/advanced/best-practice-security/), [Express, cookie сессии](https://expressjs.com/en/resources/middleware/session/), [Django, настройки](https://docs.djangoproject.com/en/4.2/ref/settings/), [Tomcat, cookie](https://tomcat.apache.org/tomcat-9.0-doc/config/context.html), [Spring Security, заголовки](https://docs.spring.io/spring-security/reference/features/exploits/headers.html), [OWASP, распознавание](https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/01-Information_Gathering/08-Fingerprint_Web_Application_Framework), [OWASP, имена cookie](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)
 - **Google:** [подтверждение сайта](https://support.google.com/webmasters/answer/9008080?hl=en)
 - **Оплата:** [PCI SSC, FAQ 1588](https://www.pcisecuritystandards.org/faqs/1588/), [пояснение PCI SSC](https://blog.pcisecuritystandards.org/faq-clarifies-new-saq-a-eligibility-criteria-for-e-commerce-merchants)
