@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
-  "updatedAt": "2026-11-17T21:38:29.815Z",
-  "totalReferences": 5,
+  "updatedAt": "2026-12-29T11:15:00.000Z",
+  "totalReferences": 8,
   "references": [
     {
       "id": "example-minimal-clean",
@@ -179,6 +179,119 @@
       "mobilePreviewImage": "Assets/searchable/mobile.jpg",
       "noteFile": "References/searchable.md",
       "createdAt": "2026-11-17T21:38:29.814Z"
+    },
+    {
+      "id": "fitosauna",
+      "slug": "fitosauna",
+      "title": "Fitosauna",
+      "url": "https://fitosauna.com/",
+      "type": "website",
+      "tags": [
+        "light-mode",
+        "quiet-luxury",
+        "wellness",
+        "d2c",
+        "ecommerce",
+        "editorial",
+        "nordic-minimal",
+        "warm-cream",
+        "espresso-brown",
+        "amber-accent",
+        "hairline-ui",
+        "sharp-geometry",
+        "wordpress",
+        "woocommerce"
+      ],
+      "stack": [
+        "wordpress",
+        "woocommerce",
+        "custom-theme",
+        "swiper",
+        "fancybox",
+        "css-custom-properties"
+      ],
+      "mood": "Nordic quiet-luxury wellness D2C: warm sunlit cream parchment #FCF6EC, roasted cedar espresso #27221A, honey amber #D2942D accents, architectural 0px hairline buttons paired with detached circular arrow triggers, and tactile botanical photography",
+      "summary": "Fitosauna — Handcrafted Latvian steam wellness saunas D2C. Sunlit parchment #FCF6EC & roasted cedar #27221A palette, honey amber #D2942D, Archivo + Archivo Narrow typography, 0px hairline buttons paired with circular arrows, and full-bleed masked footer wordmark.",
+      "previewImage": "Assets/fitosauna/desktop.jpg",
+      "noteFile": "References/fitosauna.md",
+      "createdAt": "2026-12-29T11:15:00.000Z"
+    },
+    {
+      "id": "loopsii",
+      "slug": "loopsii",
+      "title": "Loopsii",
+      "url": "https://loopsii.com/",
+      "type": "website",
+      "tags": [
+        "light-mode",
+        "bauhaus",
+        "swiss-editorial",
+        "pastel-geometry",
+        "acid-lime",
+        "saas",
+        "freelance",
+        "scrollytelling",
+        "handwritten-accent",
+        "variable-font",
+        "astro",
+        "lenis",
+        "webgl",
+        "folder-tabs",
+        "pixel-art"
+      ],
+      "stack": [
+        "astro",
+        "lenis",
+        "webgl",
+        "canvas",
+        "saans-vf",
+        "caveat-vf",
+        "geist-mono",
+        "css-custom-properties"
+      ],
+      "mood": "Playful Bauhaus-meets-Swiss SaaS aesthetic: studio paper #F0F0F0, pure black #000000 ink, electric lime #C4F041 & soft pastel geometric palette (sky, steel, sage, apricot, coral), Saans VF + Caveat handwritten annotations, drafting-grid corner pins, and orbital roadmap scrollytelling",
+      "summary": "Loopsii — All-in-one app for freelancers. Bauhaus pastel geometry on #F0F0F0 paper, electric lime #C4F041, fluid Saans VF + handwritten Caveat VF, split circle+pill CTAs, stacked pastel folder tabs, orbital arc roadmap, and ASCII-matrix footer illustrations.",
+      "previewImage": "Assets/loopsii/desktop.jpg",
+      "mobilePreviewImage": "Assets/loopsii/mobile.jpg",
+      "noteFile": "References/loopsii.md",
+      "createdAt": "2026-12-29T11:15:00.000Z"
+    },
+    {
+      "id": "offbrand-autopilot",
+      "slug": "offbrand-autopilot",
+      "title": "OFF+BRAND — Autopilot Case Study",
+      "url": "https://www.itsoffbrand.com/our-work/autopilot",
+      "type": "website",
+      "tags": [
+        "light-mode",
+        "agency",
+        "case-study",
+        "editorial",
+        "swiss-modernist",
+        "warm-stone",
+        "monochrome",
+        "webgl",
+        "scroll-video",
+        "webflow",
+        "lenis",
+        "gsap",
+        "floating-ai-bar",
+        "custom-grotesque"
+      ],
+      "stack": [
+        "webflow",
+        "lenis",
+        "gsap",
+        "webgl",
+        "shaders",
+        "scroll-scrubbed-video"
+      ],
+      "mood": "High-craft Swiss editorial agency case study: warm putty stone #E5E4E0 canvas, matte charcoal #1D1D1D ink, custom Ataero Retina OB Edition grotesque with 103px edge-overlapping display titles, 11px uppercase micro-labels, pill capsule buttons, and a floating glass 'Ask Studio OS' AI bar",
+      "summary": "OFF+BRAND. Autopilot Case Study — GSAP Site of the Week. Warm stone #E5E4E0 & matte charcoal #1D1D1D, 9:1 scale contrast in Ataero Retina OB Edition, edge-overlapping hero title, 25/75 Swiss narrative grid, floating glass 'Ask Studio OS' AI bar, and AI summary footer.",
+      "previewImage": "Assets/offbrand-autopilot/desktop.jpg",
+      "mobilePreviewImage": "Assets/offbrand-autopilot/mobile.jpg",
+      "noteFile": "References/offbrand-autopilot.md",
+      "createdAt": "2026-12-29T11:15:00.000Z"
     }
   ]
 }
