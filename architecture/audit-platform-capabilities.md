@@ -1,7 +1,7 @@
 # Аудит: план исправлений под платформу сайта
 
 **Теги:** `audit`, `platforms`, `cms`, `analytics`, `payments`, `plan`
-**Статус:** 2026-12-29 — проект на утверждение. Код не менялся.
+**Статус:** 2026-12-29 — решения утверждены пользователем. Код не менялся.
 **Связан с:** `audit-worker-capacity-and-quality-plan.md`, этап B («Совет проверяет платформу»). Этот документ раскрывает тот пункт. План разработки — раздел 10, решения пользователя — раздел 11.
 
 ## 1. Вывод
@@ -231,7 +231,7 @@
 | Ответ | Что в плане |
 |---|---|
 | В | шаги для его платформы; если шагов ещё нет — «это меняется в кабинете [платформа]», без названий меню |
-| Р | задача для разработчика, с примером кода |
+| Р | задача для разработчика и фрагмент кода с названием языка или разметки (ниже) |
 | П | «этим управляет [платформа]», вне списка задач; если есть полезная замена — она |
 | ? | общий совет и вопрос клиенту о платформе |
 
@@ -242,9 +242,57 @@
 | Wix | «Этим управляет Wix». Вместо них: включить вход с кодом, проверить доступы |
 | base44 | Два заголовка может настроить владелец, остальными управляет платформа |
 | WordPress | Поставить плагин или попросить хостинг |
-| Next.js | Задача разработчику с примером кода |
+| Next.js | «В Next.js (JavaScript) это настраивается так:» и фрагмент кода |
+| Java | «В Java (Spring Security) это настраивается так:» и фрагмент кода |
 
 Отчёт, экран результата, страница заказа, письма и КП берут один и тот же ответ. Сейчас письма советуют HSTS и CSP всем, и владельцу Wix тоже.
+
+### Фрагменты кода для разработчика
+
+**Правило:** над каждым фрагментом написано, для какого языка, фреймворка или разметки он подходит. Слова «обычно», «как правило», «в большинстве случаев» в таких советах не используем: непонятно, для кого и когда.
+
+Шаблон: **«В [язык] ([фреймворк]) это настраивается так:»**, затем фрагмент.
+
+| Что нашли | Подпись над фрагментом заголовков безопасности |
+|---|---|
+| Next.js | В Next.js (JavaScript) это настраивается так: |
+| Node.js, Express | В Node.js (Express, библиотека Helmet) это настраивается так: |
+| Python, Django | В Python (Django) это настраивается так: |
+| Java, Spring Security | В Java (Spring Security) это настраивается так: |
+| PHP, Laravel | В PHP (Laravel) это настраивается так: |
+| ASP.NET | В ASP.NET (C#) это настраивается так: |
+| Язык найден, фреймворк нет | фрагмент для языка не даём; показываем HTTP-заголовки |
+| Язык не определили | HTTP-заголовки ответа сервера. Одинаковы для любого языка: |
+
+Пример для Java:
+
+> **В Java (Spring Security) это настраивается так:**
+>
+> ```java
+> http.headers(headers -> headers
+>     .contentSecurityPolicy(csp -> csp
+>         .policyDirectives("script-src 'self'")
+>         .reportOnly()));
+> ```
+>
+> `reportOnly()` только сообщает о нарушениях и ничего не блокирует. Адреса своих сервисов добавьте в список до включения строгого режима.
+
+Остальные фрагменты подписываем так же:
+
+| Разметка или формат | Подпись |
+|---|---|
+| HTML | В HTML, внутри `<head>`: |
+| CSS | В CSS для экранов телефона: |
+| JSON-LD | В HTML, разметка JSON-LD внутри `<head>`: |
+| robots.txt | В файле `robots.txt`: |
+| JSON | Пример запроса в формате JSON: |
+
+1. Показываем **один** фрагмент, для найденного языка. Список вариантов на все языки не даём.
+2. Если версия меняет код, пишем версию. Пример: встроенная настройка CSP в Django есть с версии 6.0.
+3. Можно назвать файл, который требует сам фреймворк: «в Next.js — файл `next.config.js`». Это правило Next.js, а не утверждение о файлах клиента. Пути и строки в проекте клиента по-прежнему не называем (PIT-141).
+4. Каждый фрагмент берём из официальной документации, ссылка хранится в `source`.
+5. Подписи и пояснения — на RU / EN / HE, сам код не переводится.
+6. Правило действует и для готовых фрагментов отчёта. Сейчас они подписаны только местом («`<head>` страницы», «Обработка заявки») без языка. Исправляем в шаге 1.3.
 
 ## 8. Где это будет в коде
 
@@ -322,7 +370,7 @@
 | **0** | Одновременные запросы: PageSpeed в фоне, AI-файлы вместе, `robots.txt` один раз | `AuditCollector.java` | отчёт приходит быстрее | три прогона до и три после на одном сайте: время меньше, баллы в пределах обычного разброса |
 | **1.1** | Распознавание: платформа, язык сервера, размещение, чья защита. Ложная страница «О нас» и ложная ловушка для ботов | `AuditCollector.java` | верное название платформы | все сайты набора определены верно; ложных названий нет; время в пределах раздела 9 |
 | **1.2** | Аналитика и реклама: GA4 только по коду `G-…`; Google Ads, Search Console, TikTok, Umami; состояние и способ подключения | `AuditCollector.java`, отчёт | список сервисов без ошибок | сайт с одним Google Ads не получает «GA4 есть»; двойной счётчик найден |
-| **1.3** | Таблица возможностей для всех платформ, перенос Wix, выбор совета из таблицы | `platforms/`, `fix-guide.mjs`, `render-v2-reports.mjs`, `runQaAuditor.js` | совет подходит его платформе | отчёт Wix не изменился; запись без источника клиенту не показана |
+| **1.3** | Таблица возможностей для всех платформ, перенос Wix, выбор совета из таблицы | `platforms/`, `fix-guide.mjs`, `render-v2-reports.mjs`, `runQaAuditor.js` | совет подходит его платформе | отчёт Wix не изменился; запись без источника клиенту не показана; у каждого фрагмента кода указан язык или разметка |
 | **1.4** | Экран результата, страница заказа, письма и предупреждение о PHP берут готовый ответ воркера | `src/lib/…`, `order/[slug]/page.tsx` | письма больше не советуют владельцу Wix настроить HSTS | один и тот же совет в отчёте, на экране и в письме |
 | **2** | Шаги WordPress, WooCommerce, Elementor и своей разработки: Next.js, Node.js, Python, Java, PHP, ASP.NET | `platforms/<платформа>.mjs` | точные шаги или задача разработчику | у каждой темы шаги на RU / EN / HE и прочитанная статья справки |
 | **3** | Оплата: система, место ввода карты, скрипты; блок в Pro для магазинов | `AuditCollector.java`, отчёт | раздел об оплате | проверено на 5 магазинах; добавленное время утверждено |
@@ -360,13 +408,14 @@
 
 **Уже учтено по замечаниям пользователя от 29.12.2026:** таблица сразу для всех платформ, а не только для Wix; языки сервера Java, Python и Node.js; предел времени аудита; одновременные запросы.
 
-**Ждут ответа:**
+**Утверждены 29.12.2026:**
 
-1. **Балл безопасности.** Если просто не считать заголовки, которыми управляет платформа, сайт на Wix может вместо 72 получить 100, и это неправда. Предложение: на этапе 1 формулу не менять, рядом с баллом писать «часть зависит от платформы». Новую формулу посчитать на контрольном наборе и утвердить отдельно.
-2. **Файлы в советах для разработчика.** Можно ли писать «обычно это настраивается в `next.config`»? Предложение: да, со словом «обычно». Это общий совет о технологии, а не утверждение о файлах клиента (PIT-141).
-3. **Вопрос клиенту о платформе.** Предложение: на бесплатном аудите не спрашивать; перед платным планом команда подтверждает платформу.
-4. **Порядок этапов 2–5.** Предложение: как в таблице, потому что WordPress — половина заявок с известными технологиями.
-5. **Начало работ.** Этап 0 от решений 1–4 не зависит, его можно начинать сразу. Для этапа 1.3 нужны решения 1 и 2.
+1. **Балл безопасности.** На этапе 1 формулу не меняем, рядом с баллом пишем «часть зависит от платформы». Причина: если просто не считать заголовки, которыми управляет платформа, сайт на Wix может вместо 72 получить 100, и это неправда. Новую формулу считаем на контрольном наборе и утверждаем отдельно.
+2. **Фрагменты кода для разработчика.** Над каждым указан язык, фреймворк или разметка: «В Java это настраивается так:». Слово «обычно» не используем. Правило — в разделе 7.
+3. **Вопрос клиенту о платформе.** На бесплатном аудите не спрашиваем. Перед платным планом платформу подтверждает команда.
+4. **Порядок этапов 2–5.** Как в таблице раздела 10.
+
+**Ждёт команды:** начало этапа 0, сборка и тесты.
 
 ## 12. Чего не проверили
 
@@ -392,6 +441,6 @@
 - **WordPress, WooCommerce:** [фильтр robots.txt](https://developer.wordpress.org/reference/hooks/robots_txt/), [плагин с заголовками (пример)](https://wordpress.org/plugins/hide-my-wp/), [Meta](https://woocommerce.com/document/facebook-for-woocommerce/), [Google](https://woocommerce.com/document/google-for-woocommerce/get-started/setup-and-configuration/)
 - **Другие CMS:** [Joomla](https://docs.joomla.org/J4.x:Http_Header_Management), [Drupal Security Kit](https://www.drupal.org/project/seckit), [Magento CSP](https://developer.adobe.com/commerce/php/development/security/content-security-policies), [PrestaShop](https://docs.prestashop-project.org/v.9-documentation/user-guide/configuring-shop/shop-parameters/traffic/seo-and-urls), [Ghost robots.txt](https://ghost.org/help/modifying-robots-txt/), [Ghost Code injection](https://ghost.org/changelog/code-injection.md), [OpenCart, модули защиты форм](https://www.opencart.com/index.php?route=marketplace%2Fextension&filter_search=recaptcha)
 - **Next.js:** [headers](https://nextjs.org/docs/app/api-reference/config/next-config-js/headers), [CSP](https://nextjs.org/docs/app/guides/content-security-policy)
-- **Серверные языки:** [Express, безопасность](https://expressjs.com/en/advanced/best-practice-security/), [Express, cookie сессии](https://expressjs.com/en/resources/middleware/session/), [Django, настройки](https://docs.djangoproject.com/en/4.2/ref/settings/), [Tomcat, cookie](https://tomcat.apache.org/tomcat-9.0-doc/config/context.html), [Spring Security, заголовки](https://docs.spring.io/spring-security/reference/features/exploits/headers.html), [OWASP, распознавание](https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/01-Information_Gathering/08-Fingerprint_Web_Application_Framework), [OWASP, имена cookie](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)
+- **Серверные языки:** [Express, безопасность](https://expressjs.com/en/advanced/best-practice-security/), [Express, cookie сессии](https://expressjs.com/en/resources/middleware/session/), [Django, настройки](https://docs.djangoproject.com/en/4.2/ref/settings/), [Tomcat, cookie](https://tomcat.apache.org/tomcat-9.0-doc/config/context.html), [Spring Security, заголовки](https://docs.spring.io/spring-security/reference/features/exploits/headers.html), [Spring Security, пример кода](https://docs.spring.io/spring-security/reference/servlet/exploits/headers.html), [Django 6.0, CSP](https://docs.djangoproject.com/en/6.0/howto/csp/), [OWASP, распознавание](https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/01-Information_Gathering/08-Fingerprint_Web_Application_Framework), [OWASP, имена cookie](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)
 - **Google:** [подтверждение сайта](https://support.google.com/webmasters/answer/9008080?hl=en)
 - **Оплата:** [PCI SSC, FAQ 1588](https://www.pcisecuritystandards.org/faqs/1588/), [пояснение PCI SSC](https://blog.pcisecuritystandards.org/faq-clarifies-new-saq-a-eligibility-criteria-for-e-commerce-merchants)
