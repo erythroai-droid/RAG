@@ -1,8 +1,8 @@
 # 🎨 Дизайн-референсы (Design Reference System)
 
 > **Централизованный каталог визуальных и кодовых референсов для UI/UX, разработки и AI-агентов (Cursor, Claude, Antigravity).**  
-> Всего карточек: **8**  
-> Последнее обновление: **2026-12-29**  
+> Всего карточек: **9**  
+> Последнее обновление: **2026-12-31**  
 > Быстрый манифест для агентов: `manifest.json`  
 > Связанные токены: [[foundations-colors|Цвета]] · [[foundations-typography|Типографика]] · [[foundations-geometry|Сетки]] · [[foundations-animations|Анимации]]
 
@@ -20,6 +20,7 @@
 | [[fitosauna|Fitosauna]] | `#light-mode` `#quiet-luxury` `#wellness` `#d2c` `#nordic-minimal` `#warm-cream` `#espresso-brown` `#amber-accent` `#hairline-ui` | Nordic quiet-luxury wellness D2C: warm sunlit cream parchment #FCF6EC, roasted cedar espresso #27221A, honey amber #D2942D accents, architectural 0px hairline buttons paired with detached circular arrow triggers | [Link](https://fitosauna.com/) |
 | [[loopsii|Loopsii]] | `#light-mode` `#bauhaus` `#swiss-editorial` `#pastel-geometry` `#acid-lime` `#saas` `#scrollytelling` `#handwritten-accent` `#astro` `#lenis` | Playful Bauhaus-meets-Swiss SaaS aesthetic: studio paper #F0F0F0, pure black #000000 ink, electric lime #C4F041 & 6 pastel geometric colors, Saans VF + Caveat handwritten annotations, folder tabs & orbital roadmap | [Link](https://loopsii.com/) |
 | [[offbrand-autopilot|OFF+BRAND — Autopilot Case Study]] | `#light-mode` `#agency` `#case-study` `#editorial` `#swiss-modernist` `#warm-stone` `#webgl` `#webflow` `#lenis` `#gsap` `#floating-ai-bar` | High-craft Swiss editorial agency case study: warm putty stone #E5E4E0, matte charcoal #1D1D1D, custom Ataero grotesque with 103px edge-overlapping titles, 11px micro-labels, and floating glass 'Ask Studio OS' AI bar | [Link](https://www.itsoffbrand.com/our-work/autopilot) |
+| [[sumslab|Sums Lab]] | `#light-mode` `#dark-sections` `#swiss-technical` `#fintech` `#data-lineage` `#webgl` `#3d-voxels` `#scrollytelling` `#vermilion-orange` `#corner-brackets` `#lenis` | High-precision Swiss technical-editorial fintech scrollytelling: warm limestone #E6E4DF, matte graphite #272625, surgical vermilion #FF3D00 thread, Gosha Sans + Mori typography, 0px corner-bracketed lineage inspector & 5 WebGL 3D voxel canvases | [Link](https://sumslab.com/) |
 
 ---
 

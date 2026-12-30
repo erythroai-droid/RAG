@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
-  "updatedAt": "2026-12-29T11:15:00.000Z",
-  "totalReferences": 8,
+  "updatedAt": "2026-12-31T01:45:00.000Z",
+  "totalReferences": 9,
   "references": [
     {
       "id": "example-minimal-clean",
@@ -292,6 +292,46 @@
       "mobilePreviewImage": "Assets/offbrand-autopilot/mobile.jpg",
       "noteFile": "References/offbrand-autopilot.md",
       "createdAt": "2026-12-29T11:15:00.000Z"
+    },
+    {
+      "id": "sumslab",
+      "slug": "sumslab",
+      "title": "Sums Lab",
+      "url": "https://sumslab.com/",
+      "type": "website",
+      "tags": [
+        "light-mode",
+        "dark-sections",
+        "swiss-technical",
+        "fintech",
+        "data-lineage",
+        "webgl",
+        "3d-voxels",
+        "scrollytelling",
+        "vermilion-orange",
+        "warm-stone",
+        "sharp-geometry",
+        "corner-brackets",
+        "lenis",
+        "gosha-sans",
+        "mori",
+        "ai-graph"
+      ],
+      "stack": [
+        "vanilla-js",
+        "webgl-canvas",
+        "lenis",
+        "gosha-sans",
+        "mori-font",
+        "css-custom-properties",
+        "svg-connectors"
+      ],
+      "mood": "High-precision Swiss technical-editorial fintech scrollytelling: archival warm limestone #E6E4DF & ledger paper #EFEEEA, matte graphite #272625 ink and dark polarity chapters, surgical signal vermilion #FF3D00 thread & pulsing nodes, Gosha Sans + PP Mori typography, strict 0px architectural corners with optical corner brackets, and 5 custom WebGL 3D voxel-cube canvases",
+      "summary": "Sums Lab — Financial data propagation graph. Warm limestone #E6E4DF & matte graphite #272625 with surgical vermilion #FF3D00 thread, Gosha Sans + Mori typography, strict 0px corner-bracketed lineage inspector & AI graph UI, 5 custom WebGL 3D voxel canvases, dark polarity architecture/team chapters, and full-bleed vermilion CTA.",
+      "previewImage": "Assets/sumslab/desktop.jpg",
+      "mobilePreviewImage": "Assets/sumslab/mobile.jpg",
+      "noteFile": "References/sumslab.md",
+      "createdAt": "2026-12-31T01:45:00.000Z"
     }
   ]
 }
